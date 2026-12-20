@@ -1,0 +1,233 @@
+# ====================================================
+# Unified Mihomo Config Example (Cudy TR3000 + ZTE F50)
+# - Upload your filled version to a GitHub SECRET Gist (never Public!)
+# - Device-agnostic base: NO interface-name, NO device secret
+# - TR3000 (Nikki / OpenClash): enable Mixin / overwrite
+# - F50: merged automatically by f50-mihomo-update-gist
+#   with /etc/mihomo/f50-override.yaml
+# ====================================================
+
+mixed-port: 7890
+allow-lan: true
+bind-address: "*"
+mode: rule
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+geodata-loader: memconservative
+log-level: warning
+keep-alive-idle: 600
+keep-alive-interval: 15
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+external-controller: 0.0.0.0:9090
+secret: ""
+
+proxy-providers:
+  Airport1:
+    type: http
+    url: "https://example.com/your-subscription-url"
+    interval: 86400
+    path: ./providers/airport1.yaml
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 600
+      lazy: true
+
+proxies:
+  - name: JP-Example
+    server: node-jp.example.com
+    port: 443
+    type: vmess
+    uuid: 00000000-0000-0000-0000-000000000001
+    alterId: 0
+    cipher: auto
+    tls: true
+    skip-cert-verify: false
+    servername: node-jp.example.com
+    network: ws
+    ws-opts:
+      path: "/ws-path"
+      headers:
+        Host: node-jp.example.com
+
+  - name: US-Example
+    server: node-us.example.com
+    port: 443
+    type: vmess
+    uuid: 00000000-0000-0000-0000-000000000002
+    alterId: 0
+    cipher: auto
+    tls: true
+    skip-cert-verify: false
+    servername: node-us.example.com
+    network: ws
+    ws-opts:
+      path: "/ws-path"
+      headers:
+        Host: node-us.example.com
+
+  - name: US-Example-Hy2
+    type: hysteria2
+    server: node-us.example.com
+    port: 443
+    password: CHANGE_ME_HY2_PASSWORD
+    sni: node-us.example.com
+    skip-cert-verify: false
+    alpn:
+      - h3
+
+sniffer:
+  enable: true
+  parse-pure-ip: true
+  override-destination: true
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - "Mijia Cloud"
+    - "+.push.apple.com"
+    - "+.apple.com"
+
+tun:
+  enable: true
+  stack: system
+  auto-route: true
+  auto-redirect: false
+  auto-detect-interface: true
+  strict-route: true
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+
+dns:
+  enable: true
+  listen: 0.0.0.0:1053
+  ipv6: false
+  respect-rules: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "+.lan"
+    - "+.local"
+    - "*.router.lan"
+    - "localhost"
+    - "ntp.*.com"
+    - "captive.apple.com"
+    - "connectivitycheck.gstatic.com"
+    - "connectivitycheck.android.com"
+    - "connect.rom.miui.com"
+    - "wifi.vivo.com.cn"
+    - "connectivitycheck.platform.hicloud.com"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+    - "+.ddnsto.com"
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  direct-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  nameserver:
+    - https://1.1.1.1/dns-query
+    - https://8.8.8.8/dns-query
+
+proxy-groups:
+  - {name: 🚀 默认代理, type: select, proxies: [🇯🇵 日本节点, 🇸🇬 狮城节点, 🇺🇲 美国节点, 🇲🇾 马来节点, 🇹🇼 台湾节点, 🇰🇷 韩国节点, 🇭🇰 香港节点, 🇬🇧 英国节点, 🇺🇳 其他节点, DIRECT]}
+  - {name: 🏠 回家中转, type: select, proxies: [JP-Example, DIRECT, 🚀 默认代理]}
+  - {name: 📹 YouTube, type: select, proxies: [🚀 默认代理, 🇯🇵 日本节点, 🇸🇬 狮城节点, 🇺🇲 美国节点, 🇲🇾 马来节点, 🇹🇼 台湾节点, 🇰🇷 韩国节点, 🇭🇰 香港节点, 🇬🇧 英国节点, 🇺🇳 其他节点, DIRECT]}
+  - {name: 🤖 AI, type: select, proxies: [🇺🇲 美国节点, 🇯🇵 日本节点, 🇸🇬 狮城节点, 🚀 默认代理, 🇲🇾 马来节点, 🇹🇼 台湾节点, 🇰🇷 韩国节点, 🇭🇰 香港节点, 🇬🇧 英国节点, 🇺🇳 其他节点, DIRECT]}
+  - {name: 📲 Telegram, type: select, proxies: [🚀 默认代理, 🇸🇬 狮城节点, 🇯🇵 日本节点, 🇺🇲 美国节点, 🇲🇾 马来节点, 🇹🇼 台湾节点, 🇰🇷 韩国节点, 🇭🇰 香港节点, 🇬🇧 英国节点, 🇺🇳 其他节点, DIRECT]}
+  - {name: 🐦 X(Twitter), type: select, proxies: [🚀 默认代理, 🇯🇵 日本节点, 🇸🇬 狮城节点, 🇺🇲 美国节点, 🇲🇾 马来节点, 🇹🇼 台湾节点, 🇰🇷 韩国节点, 🇭🇰 香港节点, 🇬🇧 英国节点, 🇺🇳 其他节点, DIRECT]}
+  - {name: 🐟 漏网之鱼, type: select, proxies: [🚀 默认代理, DIRECT]}
+
+  - {name: 🇯🇵 日本节点, type: select, include-all: true, filter: "(?i)日|JP|Japan"}
+  - {name: 🇸🇬 狮城节点, type: select, include-all: true, filter: "(?i)新|SG|Singapore"}
+  - {name: 🇺🇲 美国节点, type: select, include-all: true, filter: "(?i)美|US|States"}
+  - {name: 🇲🇾 马来节点, type: select, include-all: true, filter: "(?i)马来|MY|Malaysia"}
+  - {name: 🇹🇼 台湾节点, type: select, include-all: true, filter: "(?i)台|TW|Taiwan"}
+  - {name: 🇰🇷 韩国节点, type: select, include-all: true, filter: "(?i)韩|KR|Korea"}
+  - {name: 🇭🇰 香港节点, type: select, include-all: true, filter: "(?i)港|HK|Hong"}
+  - {name: 🇬🇧 英国节点, type: select, include-all: true, filter: "(?i)英|UK|United Kingdom"}
+  - {name: 🇺🇳 其他节点, type: select, include-all: true, exclude-filter: "(?i)港|日|新|美|台|韩|英|马来"}
+
+rules:
+  - DOMAIN-SUFFIX,captive.apple.com,DIRECT
+  - DOMAIN-KEYWORD,connectivitycheck,DIRECT
+  - DOMAIN,connect.rom.miui.com,DIRECT
+  - DOMAIN,wifi.vivo.com.cn,DIRECT
+
+  # 回家中转（必须位于 private_ip 之前，按需改为你的家庭网段）
+  - IP-CIDR,192.168.10.0/24,🏠 回家中转,no-resolve
+  - IP-CIDR,10.126.126.0/24,🏠 回家中转,no-resolve
+  - DOMAIN-SUFFIX,ddnsto.com,DIRECT
+
+  - RULE-SET,private_domain,DIRECT
+  - RULE-SET,private_ip,DIRECT,no-resolve
+
+  - RULE-SET,MA_Sites,🇲🇾 马来节点
+  - RULE-SET,JP_Sites,🇯🇵 日本节点
+  - RULE-SET,NORMAL_Sites,🚀 默认代理
+
+  - RULE-SET,WiFiCalling_US,🇺🇲 美国节点
+  - RULE-SET,WiFiCalling_HK,🇭🇰 香港节点
+  - RULE-SET,WiFiCalling_UK,🇬🇧 英国节点
+  - AND,((NETWORK,UDP),(DST-PORT,500)),🚀 默认代理
+  - AND,((NETWORK,UDP),(DST-PORT,4500)),🚀 默认代理
+
+  - RULE-SET,ai,🤖 AI
+  - RULE-SET,youtube_domain,📹 YouTube
+  - RULE-SET,telegram_domain,📲 Telegram
+  - RULE-SET,twitter_domain,🐦 X(Twitter)
+
+  - DOMAIN-SUFFIX,bilibili.com,DIRECT
+  - DOMAIN-SUFFIX,hdslb.com,DIRECT
+  - DOMAIN-SUFFIX,biliapi.net,DIRECT
+  - DOMAIN-SUFFIX,biliapi.com,DIRECT
+  - DOMAIN-SUFFIX,bilivideo.com,DIRECT
+  - DOMAIN-SUFFIX,bilivideo.cn,DIRECT
+  - RULE-SET,cn_domain,DIRECT
+
+  - RULE-SET,telegram_ip,📲 Telegram,no-resolve
+  - RULE-SET,twitter_ip,🐦 X(Twitter),no-resolve
+  - RULE-SET,cn_ip,DIRECT
+
+  - MATCH,🐟 漏网之鱼
+
+rule-anchor:
+  ip: &ip {type: http, interval: 86400, behavior: ipcidr, format: mrs, proxy: 🚀 默认代理}
+  domain: &domain {type: http, interval: 86400, behavior: domain, format: mrs, proxy: 🚀 默认代理}
+  custom: &custom {type: http, interval: 86400, behavior: domain, format: text, proxy: 🚀 默认代理}
+  classical: &classical {type: http, interval: 86400, behavior: classical, format: text, proxy: 🚀 默认代理}
+
+rule-providers:
+  private_domain: { <<: *domain, path: ./rules/private_domain.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs"}
+  private_ip: { <<: *ip, path: ./rules/private_ip.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs"}
+  ai: { <<: *domain, path: ./rules/ai.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs"}
+  youtube_domain: { <<: *domain, path: ./rules/youtube_domain.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/youtube.mrs"}
+  telegram_domain: { <<: *domain, path: ./rules/telegram_domain.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/telegram.mrs"}
+  twitter_domain: { <<: *domain, path: ./rules/twitter_domain.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/twitter.mrs"}
+  cn_domain: { <<: *domain, path: ./rules/cn_domain.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"}
+  telegram_ip: { <<: *ip, path: ./rules/telegram_ip.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs"}
+  twitter_ip: { <<: *ip, path: ./rules/twitter_ip.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/twitter.mrs"}
+  cn_ip: { <<: *ip, path: ./rules/cn_ip.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"}
+  # Replace with your own custom list URLs (or remove these rules if unused)
+  JP_Sites: { <<: *custom, path: ./rules/JP_Sites.list, url: "https://raw.githubusercontent.com/YOUR_USER/YOUR_RULES/main/JP.list"}
+  NORMAL_Sites: { <<: *custom, path: ./rules/NORMAL_Sites.list, url: "https://raw.githubusercontent.com/YOUR_USER/YOUR_RULES/main/NORMAL.list"}
+  MA_Sites: { <<: *custom, path: ./rules/MA_Sites.list, url: "https://raw.githubusercontent.com/YOUR_USER/YOUR_RULES/main/MA.list"}
+  # Optional Wi-Fi Calling classical lists (pre-stage /etc/mihomo/Country.mmdb if lists contain GEOIP!)
+  WiFiCalling_US: { <<: *classical, path: ./rules/WiFiCalling_US.list, url: "https://raw.githubusercontent.com/LOWERTOP/Shadowrocket-First/main/WiFiCallingUS.list"}
+  WiFiCalling_HK: { <<: *classical, path: ./rules/WiFiCalling_HK.list, url: "https://raw.githubusercontent.com/LOWERTOP/Shadowrocket-First/main/WiFiCallingHK.list"}
+  WiFiCalling_UK: { <<: *classical, path: ./rules/WiFiCalling_UK.list, url: "https://raw.githubusercontent.com/LOWERTOP/Shadowrocket-First/main/WiFiCallingUK.list"}

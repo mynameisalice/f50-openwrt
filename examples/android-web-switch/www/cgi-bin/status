@@ -1,0 +1,42 @@
+#!/system/bin/sh
+export PATH="/system/bin:/system/xbin:/vendor/bin"
+BB="/data/adb/magisk/busybox"
+SWITCH="/data/adb/modules/mu300_linux_switch/switch.sh"
+
+json_esc() {
+    "$BB" awk 'BEGIN { ORS="" } {
+        gsub(/\\/, "\\\\")
+        gsub(/"/, "\\\"")
+        gsub(/\r/, "")
+        gsub(/\t/, "\\t")
+        if (NR > 1) print "\\n"
+        print $0
+    }'
+}
+
+if [ ! -f "$SWITCH" ]; then
+    printf "Status: 500 Internal Server Error\r\n"
+    printf "Content-Type: application/json; charset=utf-8\r\n"
+    printf "Cache-Control: no-store\r\n\r\n"
+    printf '{"ok":false,"os":"android","slot":"","linux_ready":false,"summary":"mu300_linux_switch not found"}\n'
+    exit 0
+fi
+
+out=$(sh "$SWITCH" status 2>&1)
+rc=$?
+slot=$(printf '%s\n' "$out" | "$BB" awk '/^running slot/{print $3; exit}')
+linux_ready=false
+if printf '%s\n' "$out" | "$BB" grep -q 'the Linux boot image'; then
+    linux_ready=true
+fi
+ok=false
+if [ "$rc" -eq 0 ]; then
+    ok=true
+fi
+esc_slot=$(printf '%s' "$slot" | json_esc)
+esc_out=$(printf '%s' "$out" | json_esc)
+
+printf "Status: 200 OK\r\n"
+printf "Content-Type: application/json; charset=utf-8\r\n"
+printf "Cache-Control: no-store\r\n\r\n"
+printf '{"ok":%s,"os":"android","slot":"%s","linux_ready":%s,"summary":"%s"}\n' "$ok" "$esc_slot" "$linux_ready" "$esc_out"

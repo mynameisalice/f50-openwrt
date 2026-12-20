@@ -1,0 +1,129 @@
+#!/system/bin/sh
+export PATH="/system/bin:/system/xbin:/vendor/bin"
+BB="/data/adb/magisk/busybox"
+SWITCH="/data/adb/modules/mu300_linux_switch/switch.sh"
+BASE="/data/adb/mu300-web-switch"
+HASH_FILE="$BASE/token.sha256"
+LOG="$BASE/service.log"
+
+json_esc() {
+    "$BB" awk 'BEGIN { ORS="" } {
+        gsub(/\\/, "\\\\")
+        gsub(/"/, "\\\"")
+        gsub(/\r/, "")
+        gsub(/\t/, "\\t")
+        if (NR > 1) print "\\n"
+        print $0
+    }'
+}
+
+reply_json() {
+    st="$1"
+    ok="$2"
+    act="$3"
+    msg="$4"
+    det="$5"
+    em=$(printf '%s' "$msg" | json_esc)
+    ed=$(printf '%s' "$det" | json_esc)
+    ea=$(printf '%s' "$act" | json_esc)
+    printf "Status: %s\r\n" "$st"
+    printf "Content-Type: application/json; charset=utf-8\r\n"
+    printf "Cache-Control: no-store\r\n\r\n"
+    printf '{"ok":%s,"action":"%s","message":"%s","detail":"%s"}\n' "$ok" "$ea" "$em" "$ed"
+}
+
+if [ "${REQUEST_METHOD:-}" != "POST" ]; then
+    reply_json "405 Method Not Allowed" "false" "" "仅支持 POST 请求" ""
+    exit 0
+fi
+
+cl="${CONTENT_LENGTH:-0}"
+case "$cl" in
+    ''|*[!0-9]*)
+        reply_json "400 Bad Request" "false" "" "无效的 Content-Length" ""
+        exit 0
+        ;;
+esac
+if [ "$cl" -le 0 ] || [ "$cl" -gt 256 ]; then
+    reply_json "400 Bad Request" "false" "" "请求体长度超出范围" ""
+    exit 0
+fi
+
+body=$("$BB" dd bs=1 count="$cl" 2>/dev/null)
+
+raw_token=$(printf '%s' "$body" | "$BB" awk -F'&' '{
+    for (i = 1; i <= NF; i++) {
+        if (substr($i, 1, 6) == "token=") {
+            print substr($i, 7)
+            exit
+        }
+    }
+}')
+raw_action=$(printf '%s' "$body" | "$BB" awk -F'&' '{
+    for (i = 1; i <= NF; i++) {
+        if (substr($i, 1, 7) == "action=") {
+            print substr($i, 8)
+            exit
+        }
+    }
+}')
+
+token=$("$BB" httpd -d "$raw_token" 2>/dev/null | "$BB" tr -d '\r\n')
+action=$("$BB" httpd -d "$raw_action" 2>/dev/null | "$BB" tr -d '\r\n')
+
+case "$action" in
+    dryrun|switch) ;;
+    *)
+        reply_json "400 Bad Request" "false" "$action" "不支持的操作（仅允许 dryrun 或 switch）" ""
+        exit 0
+        ;;
+esac
+
+if [ ! -r "$HASH_FILE" ]; then
+    reply_json "500 Internal Server Error" "false" "$action" "服务端口令校验文件缺失" ""
+    exit 0
+fi
+
+want_hash=$("$BB" tr -d ' \t\r\n' < "$HASH_FILE")
+if [ -z "$want_hash" ]; then
+    reply_json "500 Internal Server Error" "false" "$action" "服务端口令校验文件为空" ""
+    exit 0
+fi
+
+got_hash=$(printf '%s' "$token" | "$BB" sha256sum | "$BB" awk '{print $1}')
+if [ "$got_hash" != "$want_hash" ]; then
+    sleep 1
+    echo "$(date '+%Y-%m-%d %H:%M:%S') auth failed from ${REMOTE_ADDR:-unknown} action=$action" >> "$LOG"
+    reply_json "403 Forbidden" "false" "$action" "口令错误" ""
+    exit 0
+fi
+
+if [ ! -f "$SWITCH" ]; then
+    reply_json "500 Internal Server Error" "false" "$action" "未找到官方 switch.sh" ""
+    exit 0
+fi
+
+if [ "$action" = "dryrun" ]; then
+    out=$(sh "$SWITCH" --dry-run 2>&1)
+    rc=$?
+    if [ "$rc" -eq 0 ]; then
+        reply_json "200 OK" "true" "dryrun" "Dry-Run 校验通过（未写入，未重启）" "$out"
+    else
+        reply_json "500 Internal Server Error" "false" "dryrun" "Dry-Run 校验失败" "$out"
+    fi
+    exit 0
+fi
+
+if [ "$action" = "switch" ]; then
+    out=$(sh "$SWITCH" --no-reboot 2>&1)
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        echo "$(date '+%Y-%m-%d %H:%M:%S') switch failed rc=$rc from ${REMOTE_ADDR:-unknown}" >> "$LOG"
+        reply_json "500 Internal Server Error" "false" "switch" "写入启动槽失败，未重启" "$out"
+        exit 0
+    fi
+    echo "$(date '+%Y-%m-%d %H:%M:%S') switch armed ok from ${REMOTE_ADDR:-unknown}, rebooting in 2s" >> "$LOG"
+    reply_json "200 OK" "true" "switch" "已写入启动槽并校验通过，设备将在 2 秒后重启进入 OpenWrt" "$out"
+    ("$BB" setsid /system/bin/sh -c 'sleep 2; /system/bin/svc power reboot || /system/bin/reboot' >/dev/null 2>&1 </dev/null &)
+    exit 0
+fi

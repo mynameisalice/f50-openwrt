@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="F50 切换">
+  <title>F50 系统切换</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --secondary: #f3f4f6;
+      --secondary-text: #111827;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --err-bg: #fef2f2;
+      --err-text: #991b1b;
+      --code-bg: #f9fafb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #334155;
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --secondary: #334155;
+        --secondary-text: #f1f5f9;
+        --ok-bg: #064e3b;
+        --ok-text: #a7f3d0;
+        --warn-bg: #78350f;
+        --warn-text: #fde68a;
+        --err-bg: #7f1d1d;
+        --err-text: #fecaca;
+        --code-bg: #0f172a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px 36px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 440px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 4px; font-size: 20px; font-weight: 700; }
+    .sub { margin: 0; color: var(--muted); font-size: 13px; }
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--secondary);
+      color: var(--secondary-text);
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge.err { background: var(--err-bg); color: var(--err-text); }
+    label.field { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input[type="password"], input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      background: var(--code-bg);
+      color: var(--text);
+      outline: none;
+    }
+    input:focus { border-color: var(--primary); }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0 16px;
+      font-size: 13px;
+      color: var(--muted);
+      user-select: none;
+    }
+    button {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; margin-bottom: 10px; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-secondary { background: var(--secondary); color: var(--secondary-text); }
+    .btn-link {
+      width: auto;
+      padding: 5px 10px;
+      font-size: 12px;
+      background: var(--secondary);
+      color: var(--secondary-text);
+      border-radius: 8px;
+    }
+    .msg {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+    }
+    .msg.show { display: block; }
+    .msg.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .msg.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .msg.err { background: var(--err-bg); color: var(--err-text); }
+    pre {
+      margin: 10px 0 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: var(--text);
+    }
+    .hint { font-size: 12px; color: var(--muted); margin: 0; }
+    .hint a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>F50 系统切换</h1>
+      <p class="sub">仅限局域网 (192.168.0.0/24) · Android → OpenWrt</p>
+
+      <div class="status-row">
+        <div>
+          <div style="font-size:13px;font-weight:600;" id="os-label">正在检测当前状态…</div>
+          <div style="font-size:12px;color:var(--muted);" id="slot-label"></div>
+        </div>
+        <button class="btn-link" type="button" id="refresh-btn">刷新状态</button>
+      </div>
+      <div style="margin-top:10px;">
+        <span class="badge" id="ready-badge">检测中</span>
+      </div>
+      <pre id="status-detail" style="display:none;"></pre>
+    </div>
+
+    <div class="card">
+      <label class="field" for="token">切换口令</label>
+      <input id="token" type="password" placeholder="输入切换口令" autocomplete="current-password">
+      <label class="check">
+        <input id="remember" type="checkbox">
+        在此手机浏览器记住口令
+      </label>
+
+      <button class="btn-primary" type="button" id="switch-btn">切换到 OpenWrt 并重启</button>
+      <button class="btn-secondary" type="button" id="dryrun-btn">仅测试校验（Dry-Run，不重启）</button>
+
+      <div class="msg" id="result-msg"></div>
+      <pre id="result-detail" style="display:none;"></pre>
+    </div>
+
+    <div class="card">
+      <p class="hint">
+        切换后 Wi-Fi 会短暂断开约 30~60 秒，请重新连接后访问
+        <a href="http://192.168.77.1/cgi-bin/luci/admin/home">OpenWrt 面板 (192.168.77.1)</a>。
+        从 OpenWrt 切回 Android 可在面板首页直接点击「Switch to Android」。
+      </p>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var KEY = 'f50_switch_token';
+      var tokenEl = document.getElementById('token');
+      var rememberEl = document.getElementById('remember');
+      var switchBtn = document.getElementById('switch-btn');
+      var dryrunBtn = document.getElementById('dryrun-btn');
+      var refreshBtn = document.getElementById('refresh-btn');
+      var osLabel = document.getElementById('os-label');
+      var slotLabel = document.getElementById('slot-label');
+      var readyBadge = document.getElementById('ready-badge');
+      var statusDetail = document.getElementById('status-detail');
+      var resultMsg = document.getElementById('result-msg');
+      var resultDetail = document.getElementById('result-detail');
+
+      try {
+        var saved = localStorage.getItem(KEY);
+        if (saved) { tokenEl.value = saved; rememberEl.checked = true; }
+      } catch (e) {}
+
+      function showResult(kind, text, detail) {
+        resultMsg.className = 'msg show ' + kind;
+        resultMsg.textContent = text;
+        if (detail) {
+          resultDetail.style.display = 'block';
+          resultDetail.textContent = detail;
+        } else {
+          resultDetail.style.display = 'none';
+          resultDetail.textContent = '';
+        }
+      }
+
+      function setBusy(busy) {
+        switchBtn.disabled = busy;
+        dryrunBtn.disabled = busy;
+        refreshBtn.disabled = busy;
+      }
+
+      function loadStatus() {
+        readyBadge.className = 'badge';
+        readyBadge.textContent = '检测中';
+        fetch('/cgi-bin/status', { cache: 'no-store' })
+          .then(function(r) { return r.json(); })
+          .then(function(d) {
+            if (!d.ok) {
+              osLabel.textContent = '状态读取失败';
+              slotLabel.textContent = '';
+              readyBadge.className = 'badge err';
+              readyBadge.textContent = '异常';
+              statusDetail.style.display = 'block';
+              statusDetail.textContent = d.summary || '未知错误';
+              return;
+            }
+            osLabel.textContent = '当前系统：Android (' + (d.slot || '?') + ')';
+            slotLabel.textContent = d.linux_ready ? '已检测到 OpenWrt 启动镜像，可安全切换' : '未检测到可用的 OpenWrt 启动镜像';
+            readyBadge.className = d.linux_ready ? 'badge ok' : 'badge warn';
+            readyBadge.textContent = d.linux_ready ? 'OpenWrt 就绪' : '镜像未就绪';
+            statusDetail.style.display = d.summary ? 'block' : 'none';
+            statusDetail.textContent = d.summary || '';
+          })
+          .catch(function(err) {
+            osLabel.textContent = '无法连接设备状态接口';
+            slotLabel.textContent = String(err);
+            readyBadge.className = 'badge err';
+            readyBadge.textContent = '离线';
+          });
+      }
+
+      function runAction(action) {
+        var token = tokenEl.value.trim();
+        if (!token) {
+          showResult('err', '请先输入切换口令');
+          tokenEl.focus();
+          return;
+        }
+        try {
+          if (rememberEl.checked) localStorage.setItem(KEY, token);
+          else localStorage.removeItem(KEY);
+        } catch (e) {}
+
+        if (action === 'switch') {
+          if (!window.confirm('确认写入启动槽并重启进入 OpenWrt？设备 Wi-Fi 将短暂断开约 30~60 秒。')) return;
+        }
+
+        setBusy(true);
+        showResult('warn', action === 'switch' ? '正在写入启动槽并触发重启…' : '正在执行 Dry-Run 校验…');
+        var body = 'token=' + encodeURIComponent(token) + '&action=' + encodeURIComponent(action);
+        fetch('/cgi-bin/switch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: body,
+          cache: 'no-store'
+        })
+          .then(function(r) {
+            return r.text().then(function(t) {
+              var data = null;
+              try { data = JSON.parse(t); } catch (e) {}
+              return { status: r.status, data: data, raw: t };
+            });
+          })
+          .then(function(res) {
+            if (res.data && res.data.ok) {
+              if (action === 'switch') {
+                showResult('ok', '已触发切换！请等待约 30~60 秒后重连 Wi-Fi，并访问 http://192.168.77.1/', res.data.detail || '');
+              } else {
+                showResult('ok', res.data.message || 'Dry-Run 校验通过（未写入，未重启）', res.data.detail || '');
+              }
+            } else {
+              var msg = (res.data && res.data.message) ? res.data.message : ('请求失败 (HTTP ' + res.status + ')');
+              showResult('err', msg, (res.data && res.data.detail) ? res.data.detail : '');
+            }
+          })
+          .catch(function(err) {
+            if (action === 'switch') {
+              showResult('ok', '请求已发送，设备可能正在重启中。请等待约 30~60 秒后重连 Wi-Fi 并访问 http://192.168.77.1/');
+            } else {
+              showResult('err', '网络请求失败：' + String(err));
+            }
+          })
+          .finally(function() { setBusy(false); });
+      }
+
+      refreshBtn.addEventListener('click', loadStatus);
+      dryrunBtn.addEventListener('click', function() { runAction('dryrun'); });
+      switchBtn.addEventListener('click', function() { runAction('switch'); });
+      rememberEl.addEventListener('change', function() {
+        try { if (!rememberEl.checked) localStorage.removeItem(KEY); } catch (e) {}
+      });
+
+      loadStatus();
+    })();
+  </script>
+</body>
+</html>

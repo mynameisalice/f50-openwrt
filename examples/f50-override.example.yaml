@@ -1,0 +1,24 @@
+# F50 local overrides merged automatically by f50-mihomo-update-gist
+# Save to /etc/mihomo/f50-override.yaml (chmod 600)
+mixed-port: 7890
+allow-lan: false
+bind-address: 127.0.0.1
+interface-name: sipa_eth0
+external-controller: 192.168.77.1:9090
+external-ui: ui
+secret: "CHANGE_ME_24CHAR_RANDOM_SECRET"
+
+tun:
+  enable: true
+  stack: gvisor
+  device: mihomo
+  auto-route: true
+  auto-redirect: false
+  auto-detect-interface: false
+  strict-route: true
+  mtu: 1400
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+  route-exclude-address:
+    - 192.168.77.0/24

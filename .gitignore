@@ -1,0 +1,21 @@
+# Private keys, secrets, backups, and device-specific files
+*.key
+*.secret
+*.bak
+*credentials*
+*private*
+b16-backup/
+b09-readback/
+b09-root-readback/
+shared-mihomo-config.yaml
+f50-mihomo-config.yaml
+f50-override.yaml
+token.sha256
+gist.url
+cache.db
+*.mmdb
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
