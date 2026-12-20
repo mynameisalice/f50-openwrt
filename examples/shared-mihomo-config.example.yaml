@@ -177,13 +177,6 @@ rules:
   - RULE-SET,private_domain,DIRECT
   - RULE-SET,private_ip,DIRECT,no-resolve
 
-  - RULE-SET,MA_Sites,🇲🇾 马来节点
-  - RULE-SET,JP_Sites,🇯🇵 日本节点
-  - RULE-SET,NORMAL_Sites,🚀 默认代理
-
-  - RULE-SET,WiFiCalling_US,🇺🇲 美国节点
-  - RULE-SET,WiFiCalling_HK,🇭🇰 香港节点
-  - RULE-SET,WiFiCalling_UK,🇬🇧 英国节点
   - AND,((NETWORK,UDP),(DST-PORT,500)),🚀 默认代理
   - AND,((NETWORK,UDP),(DST-PORT,4500)),🚀 默认代理
 
@@ -223,11 +216,4 @@ rule-providers:
   telegram_ip: { <<: *ip, path: ./rules/telegram_ip.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs"}
   twitter_ip: { <<: *ip, path: ./rules/twitter_ip.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/twitter.mrs"}
   cn_ip: { <<: *ip, path: ./rules/cn_ip.mrs, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"}
-  # Replace with your own custom list URLs (or remove these rules if unused)
-  JP_Sites: { <<: *custom, path: ./rules/JP_Sites.list, url: "https://raw.githubusercontent.com/YOUR_USER/YOUR_RULES/main/JP.list"}
-  NORMAL_Sites: { <<: *custom, path: ./rules/NORMAL_Sites.list, url: "https://raw.githubusercontent.com/YOUR_USER/YOUR_RULES/main/NORMAL.list"}
-  MA_Sites: { <<: *custom, path: ./rules/MA_Sites.list, url: "https://raw.githubusercontent.com/YOUR_USER/YOUR_RULES/main/MA.list"}
-  # Optional Wi-Fi Calling classical lists (pre-stage /etc/mihomo/Country.mmdb if lists contain GEOIP!)
-  WiFiCalling_US: { <<: *classical, path: ./rules/WiFiCalling_US.list, url: "https://raw.githubusercontent.com/LOWERTOP/Shadowrocket-First/main/WiFiCallingUS.list"}
-  WiFiCalling_HK: { <<: *classical, path: ./rules/WiFiCalling_HK.list, url: "https://raw.githubusercontent.com/LOWERTOP/Shadowrocket-First/main/WiFiCallingHK.list"}
-  WiFiCalling_UK: { <<: *classical, path: ./rules/WiFiCalling_UK.list, url: "https://raw.githubusercontent.com/LOWERTOP/Shadowrocket-First/main/WiFiCallingUK.list"}
+
